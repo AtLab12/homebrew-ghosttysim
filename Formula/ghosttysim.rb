@@ -5,6 +5,7 @@ class Ghosttysim < Formula
   version "2.2.0"
   sha256 "a5f688dd3cd671422e25a3779a7c33893d301a6a11925a8d6a0bc099277b1cd2"
   license "MIT"
+  revision 1
 
   depends_on "gettext" => :build
   depends_on arch: :arm64
@@ -52,6 +53,17 @@ class Ghosttysim < Formula
     # Xcode's SwiftUI macro host and the gsim bundling script.
     inreplace "macos/build.nu", '["ENABLE_CODE_COVERAGE=NO"]',
               %q(["ENABLE_CODE_COVERAGE=NO" "ENABLE_USER_SCRIPT_SANDBOXING=NO" "OTHER_SWIFT_FLAGS=-Xfrontend -disable-sandbox"])
+    # Keep Homebrew-specific integration out of the DMG. Post-install runs
+    # inside Homebrew's sandbox, so the user launcher owns ~/Applications.
+    integration = tap!.path/"macos"
+    libexec.mkpath
+    system "/usr/bin/xcrun", "swiftc", "-O", integration/"ManagedApp.swift", integration/"Launcher.swift",
+           "-o", libexec/"ghosttysim-launch"
+    cp integration/"HomebrewUpdate.swift", "macos/Sources/App"
+    inreplace "macos/Sources/App/AppDelegate.swift", "applicationLaunchTime = ProcessInfo.processInfo.systemUptime",
+              "applicationLaunchTime = ProcessInfo.processInfo.systemUptime\n        Task { @MainActor in HomebrewUpdate.start() }"
+    system "/usr/bin/plutil", "-insert", "GhosttySimBrewPrefix", "-string", opt_prefix, "macos/Ghostty-Info.plist"
+    system "/usr/bin/plutil", "-insert", "GhosttySimBrewVersion", "-string", pkg_version.to_s, "macos/Ghostty-Info.plist"
     system buildpath/"tools/nu/nu", "macos/build.nu", "--configuration", "ReleaseLocal"
     app = prefix/"GhosttySim.app"
     system "/usr/bin/ditto", "macos/build/ReleaseLocal/Ghostty.app", app
@@ -62,7 +74,7 @@ class Ghosttysim < Formula
     bin.install_symlink app/"Contents/MacOS/gsim"
     (bin/"ghosttysim").write <<~SH
       #!/bin/sh
-      exec /usr/bin/open "#{opt_prefix}/GhosttySim.app" --args "$@"
+      exec "#{opt_libexec}/ghosttysim-launch" "#{opt_prefix}" --launch "$@"
     SH
   end
 
@@ -75,14 +87,17 @@ class Ghosttysim < Formula
   def post_install
     system "/usr/bin/tar", "-xzf", pkgshare/"sparkle-signed.tar.gz", "-C", sparkle_dir, "Sparkle"
     system "/usr/bin/codesign", "--verify", "--deep", "--strict", prefix/"GhosttySim.app"
+    # Publish only after Sparkle relocation and signature verification.
+    (libexec/"ready").atomic_write(pkg_version.to_s)
   end
 
   def caveats
     <<~EOS
-      Run ghosttysim to open the app. To add it to Finder once:
-        mkdir -p ~/Applications
-        ln -s "#{opt_prefix}/GhosttySim.app" ~/Applications/GhosttySim.app
-      Quit and reopen GhosttySim after upgrades.
+      First launch or migration from a previous Homebrew shortcut:
+        Quit GhosttySim and run ghosttysim from Terminal.
+        Keep ~/Applications/GhosttySim.app in the Dock.
+      Future upgrades:
+        Run brew upgrade ghosttysim, then choose Restart or Later in GhosttySim.
     EOS
   end
 
@@ -91,6 +106,9 @@ class Ghosttysim < Formula
     system "/usr/bin/codesign", "--verify", "--deep", "--strict", app
     assert_match version.to_s, shell_output("#{app}/Contents/MacOS/ghostty +version")
     assert_predicate bin/"gsim", :executable?
+    assert_predicate libexec/"ghosttysim-launch", :executable?
+    assert_equal pkg_version.to_s, (libexec/"ready").read
+    assert_equal opt_prefix.to_s, shell_output("/usr/bin/plutil -extract GhosttySimBrewPrefix raw '#{app}/Contents/Info.plist'").strip
     assert_path_exists app/"Contents/Resources/skills/gsim-setup/SKILL.md"
   end
 end
