@@ -55,5 +55,5 @@ def update(release):
 
 
 if __name__ == "__main__":
-    with urlopen(f"https://api.github.com/repos/{repo}/releases/latest", timeout=30) as response:
-        update(json.load(response))
+    release = subprocess.check_output(["gh", "api", f"repos/{repo}/releases/latest"])
+    update(json.loads(release))
