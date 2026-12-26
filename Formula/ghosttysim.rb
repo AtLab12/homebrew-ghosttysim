@@ -1,11 +1,10 @@
 class Ghosttysim < Formula
   desc "Build GhosttySim with an embedded iOS simulator and Herdr workspace tools"
   homepage "https://github.com/AtLab12/ghosttySim"
-  url "https://github.com/AtLab12/ghosttySim/archive/refs/tags/gsim-v2.2.0.tar.gz"
-  version "2.2.0"
-  sha256 "a5f688dd3cd671422e25a3779a7c33893d301a6a11925a8d6a0bc099277b1cd2"
+  url "https://github.com/AtLab12/ghosttySim/archive/refs/tags/gsim-v2.3.0.tar.gz"
+  version "2.3.0"
+  sha256 "4109dd038e854dc6f145a984905e51b2a36944aadf6d06d196143c472ba5e20a"
   license "MIT"
-  revision 1
 
   depends_on "gettext" => :build
   depends_on arch: :arm64
