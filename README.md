@@ -17,7 +17,7 @@ brew install atlab12/ghosttysim/ghosttysim
 ghosttysim
 ```
 
-The first build takes several minutes. Homebrew checks the source, Zig and Nushell downloads against pinned SHA-256 values. Zig and Swift Package Manager need network access for additional dependencies. The build is locally signed. Managed Macs may still restrict local builds.
+The first build takes several minutes. Homebrew checks the source, Zig, Nushell and Sparkle downloads against pinned SHA-256 values. Zig fetches additional pinned dependencies during the build. Homebrew stages Sparkle directly to avoid nesting Swift Package Manager’s sandbox. The build is locally signed. Managed Macs may still restrict local builds.
 
 ## Use from Finder
 
@@ -42,4 +42,4 @@ ghosttysim
 
 The tap checks GitHub's Latest release hourly. Only a newer public `gsim-vX.Y.Z` release with matching app and Dock versions updates the formula. Drafts and prereleases are excluded. Your Mac builds the update when you run Homebrew. Notes, tasks and runner settings live outside the Cellar.
 
-Maintainers can run [Update GhosttySim](https://github.com/AtLab12/homebrew-ghosttysim/actions/workflows/update.yml) manually after publishing. The workflow uses the tap's built-in GitHub token. Run `python3 -B scripts/test_update.py` to check the update logic offline and `brew test ghosttysim` to verify an installed app.
+Maintainers can run [Update GhosttySim](https://github.com/AtLab12/homebrew-ghosttysim/actions/workflows/update.yml) manually after publishing. The workflow uses the tap's built-in GitHub token. If the Xcode project patch or Sparkle version changes, the update stops for review before pushing. Run `python3 -B scripts/test_update.py` to check the update logic offline and `brew test ghosttysim` to verify an installed app.

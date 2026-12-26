@@ -28,16 +28,21 @@ class ReleaseTest(TestCase):
         update.update(dict(tag_name="gsim-v0.0.1", draft=False, prerelease=False))
         self.assertEqual(update.formula.read_text(), self.original)
 
-    def test_updates_only_release_fields(self):
+    @patch.object(update, "check_project")
+    def test_updates_only_release_fields(self, check):
         data = BytesIO()
         with tarfile.open(fileobj=data, mode="w:gz") as archive:
             project = tarfile.TarInfo("ghosttySim-gsim-v99.1.2/macos/Ghostty.xcodeproj/project.pbxproj")
             contents = b"MARKETING_VERSION = 99.1.2;\n" * 2
             project.size = len(contents)
             archive.addfile(project, BytesIO(contents))
+            lock = tarfile.TarInfo("ghosttySim-gsim-v99.1.2/macos/Ghostty.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved")
+            lock.size = 2
+            archive.addfile(lock, BytesIO(b"{}"))
         payload = data.getvalue()
         with patch.object(update, "urlopen", return_value=BytesIO(payload)):
             update.update(dict(tag_name="gsim-v99.1.2", draft=False, prerelease=False))
+        check.assert_called_once()
         result = update.formula.read_text()
         self.assertIn('version "99.1.2"', result)
         self.assertIn("gsim-v99.1.2.tar.gz", result)

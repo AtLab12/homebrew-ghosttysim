@@ -5,10 +5,25 @@ from pathlib import Path
 import re
 import tarfile
 import tempfile
+import subprocess
 from urllib.request import urlopen
 
 repo = "AtLab12/ghosttySim"
 formula = Path(__file__).resolve().parents[1] / "Formula/ghosttysim.rb"
+
+
+def check_project(source, project, version, lock):
+    if project.count(f"MARKETING_VERSION = {version};") < 2:
+        raise ValueError("Check app and Dock plugin versions")
+    sparkle = next(pin["state"]["version"] for pin in lock["pins"] if pin["identity"] == "sparkle")
+    if f"/{sparkle}/Sparkle-for-Swift-Package-Manager.zip" not in source:
+        raise ValueError("Review the Sparkle version and checksum")
+    patch = source.split("\n__END__\n", 1)[1]
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "macos/Ghostty.xcodeproj/project.pbxproj"
+        path.parent.mkdir(parents=True)
+        path.write_text(project)
+        subprocess.run(["git", "apply", "--check", "-"], cwd=folder, input=patch, text=True, check=True)
 
 
 def update(release):
@@ -31,9 +46,10 @@ def update(release):
             archive.write(data)
         archive.seek(0)
         with tarfile.open(fileobj=archive, mode="r:gz") as tar:
-            project = tar.extractfile(f"ghosttySim-{tag}/macos/Ghostty.xcodeproj/project.pbxproj").read().decode()
-            if project.count(f"MARKETING_VERSION = {version};") < 2:
-                raise ValueError("Check app and Dock plugin versions")
+            root = f"ghosttySim-{tag}/macos/Ghostty.xcodeproj"
+            project = tar.extractfile(f"{root}/project.pbxproj").read().decode()
+            lock = json.load(tar.extractfile(f"{root}/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"))
+            check_project(source, project, version, lock)
     formula.write_text(block.sub(f'  url "{url}"\n  version "{version}"\n  sha256 "{digest.hexdigest()}"', source))
     print(f"Updated {current} to {version}")
 
