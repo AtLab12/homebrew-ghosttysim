@@ -28,6 +28,11 @@ class ReleaseTest(TestCase):
         update.update(dict(tag_name="gsim-v0.0.1", draft=False, prerelease=False))
         self.assertEqual(update.formula.read_text(), self.original)
 
+    def test_requires_update_monitor_launch_hook(self):
+        for delegate in ("", "applicationLaunchTime = ProcessInfo.processInfo.systemUptime\n" * 2):
+            with self.assertRaisesRegex(ValueError, "launch hook"):
+                update.check_project(self.original, "", "2.2.0", {}, delegate)
+
     @patch.object(update, "check_project")
     def test_updates_only_release_fields(self, check):
         data = BytesIO()
@@ -39,6 +44,10 @@ class ReleaseTest(TestCase):
             lock = tarfile.TarInfo("ghosttySim-gsim-v99.1.2/macos/Ghostty.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved")
             lock.size = 2
             archive.addfile(lock, BytesIO(b"{}"))
+            delegate = tarfile.TarInfo("ghosttySim-gsim-v99.1.2/macos/Sources/App/AppDelegate.swift")
+            contents = b"applicationLaunchTime = ProcessInfo.processInfo.systemUptime"
+            delegate.size = len(contents)
+            archive.addfile(delegate, BytesIO(contents))
         payload = data.getvalue()
         with patch.object(update, "urlopen", return_value=BytesIO(payload)):
             update.update(dict(tag_name="gsim-v99.1.2", draft=False, prerelease=False))

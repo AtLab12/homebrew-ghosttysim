@@ -12,7 +12,9 @@ repo = "AtLab12/ghosttySim"
 formula = Path(__file__).resolve().parents[1] / "Formula/ghosttysim.rb"
 
 
-def check_project(source, project, version, lock):
+def check_project(source, project, version, lock, delegate):
+    if delegate.count("applicationLaunchTime = ProcessInfo.processInfo.systemUptime") != 1:
+        raise ValueError("Check the Homebrew update monitor launch hook")
     if project.count(f"MARKETING_VERSION = {version};") < 2:
         raise ValueError("Check app and Dock plugin versions")
     sparkle = next(pin["state"]["version"] for pin in lock["pins"] if pin["identity"] == "sparkle")
@@ -49,7 +51,8 @@ def update(release):
             root = f"ghosttySim-{tag}/macos/Ghostty.xcodeproj"
             project = tar.extractfile(f"{root}/project.pbxproj").read().decode()
             lock = json.load(tar.extractfile(f"{root}/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"))
-            check_project(source, project, version, lock)
+            delegate = tar.extractfile(f"ghosttySim-{tag}/macos/Sources/App/AppDelegate.swift").read().decode()
+            check_project(source, project, version, lock, delegate)
     source = re.sub(r"^  revision [0-9]+\n", "", source, flags=re.M)
     formula.write_text(block.sub(f'  url "{url}"\n  version "{version}"\n  sha256 "{digest.hexdigest()}"', source))
     print(f"Updated {current} to {version}")
