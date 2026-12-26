@@ -47,6 +47,10 @@ class Ghosttysim < Formula
     ENV["ZIG_GLOBAL_CACHE_DIR"] = buildpath/".zig-global"
     system buildpath/"tools/zig/zig", "build", "-Demit-macos-app=false", "-Dxcframework-target=native",
            "-Doptimize=ReleaseFast", "-Dversion-string=#{version}"
+    # Homebrew already sandboxes the build. macOS rejects a second sandbox for
+    # Xcode's SwiftUI macro host and the gsim bundling script.
+    inreplace "macos/build.nu", '["ENABLE_CODE_COVERAGE=NO"]',
+              %q(["ENABLE_CODE_COVERAGE=NO" "ENABLE_USER_SCRIPT_SANDBOXING=NO" "OTHER_SWIFT_FLAGS=-Xfrontend -disable-sandbox"])
     system buildpath/"tools/nu/nu", "macos/build.nu", "--configuration", "ReleaseLocal"
     app = prefix/"GhosttySim.app"
     system "/usr/bin/ditto", "macos/build/ReleaseLocal/Ghostty.app", app
