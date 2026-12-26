@@ -1,0 +1,28 @@
+name: Update GhosttySim
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: update-ghosttysim
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: python3 scripts/update.py
+      - name: Commit newer release
+        run: |
+          set -eu
+          git diff --quiet -- Formula/ghosttysim.rb && exit 0
+          ruby -c Formula/ghosttysim.rb
+          version=$(awk -F'"' '/^  version / { print $2 }' Formula/ghosttysim.rb)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add Formula/ghosttysim.rb
+          git commit -m "Update GhosttySim to $version"
+          git push origin HEAD:main

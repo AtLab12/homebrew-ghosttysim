@@ -1,0 +1,43 @@
+"""Track the latest published GhosttySim release without executing its source."""
+import hashlib
+import json
+from pathlib import Path
+import re
+import tarfile
+import tempfile
+from urllib.request import urlopen
+
+repo = "AtLab12/ghosttySim"
+formula = Path(__file__).resolve().parents[1] / "Formula/ghosttysim.rb"
+
+
+def update(release):
+    tag = release["tag_name"]
+    if release["draft"] or release["prerelease"] or not re.fullmatch(r"gsim-v\d+\.\d+\.\d+", tag):
+        raise ValueError(f"Unexpected release: {tag}")
+    version = tag.removeprefix("gsim-v")
+    source = formula.read_text()
+    block = re.compile(r'^  url "https://github\.com/AtLab12/ghosttySim/archive/refs/tags/gsim-v[\d.]+\.tar\.gz"\n'
+                       r'  version "([\d.]+)"\n  sha256 "[0-9a-f]{64}"$', re.M)
+    current = block.search(source)[1]
+    if tuple(map(int, version.split("."))) <= tuple(map(int, current.split("."))):
+        print(f"Already at {current}")
+        return
+    url = f"https://github.com/{repo}/archive/refs/tags/{tag}.tar.gz"
+    with tempfile.TemporaryFile() as archive, urlopen(url, timeout=90) as response:
+        digest = hashlib.sha256()
+        while data := response.read(1024 * 1024):
+            digest.update(data)
+            archive.write(data)
+        archive.seek(0)
+        with tarfile.open(fileobj=archive, mode="r:gz") as tar:
+            project = tar.extractfile(f"ghosttySim-{tag}/macos/Ghostty.xcodeproj/project.pbxproj").read().decode()
+            if project.count(f"MARKETING_VERSION = {version};") < 2:
+                raise ValueError("Check app and Dock plugin versions")
+    formula.write_text(block.sub(f'  url "{url}"\n  version "{version}"\n  sha256 "{digest.hexdigest()}"', source))
+    print(f"Updated {current} to {version}")
+
+
+if __name__ == "__main__":
+    with urlopen(f"https://api.github.com/repos/{repo}/releases/latest", timeout=30) as response:
+        update(json.load(response))
