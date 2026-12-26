@@ -5,7 +5,7 @@ class Ghosttysim < Formula
   version "0.2.1"
   sha256 "1d9eea7baf613d5398a41af4a02c62673b56590af5616b8bc8b55e4e8eb36c39"
   license "MIT"
-  revision 1
+  revision 2
 
   depends_on "gettext" => :build
   depends_on arch: :arm64
@@ -32,6 +32,7 @@ class Ghosttysim < Formula
     sha256 "8d5fb41d960b43f4a68aa14126bf62b098544ec8d191cdcc73eb14e63a8e7606"
   end
 
+  # Embed the pinned Sparkle framework and omit the host's optional SwiftLint phase.
   patch :DATA
 
   def install
@@ -139,7 +140,13 @@ __END__
  		29C15B1C2CDC3B2000520DD4 /* bat */ = {isa = PBXFileReference; lastKnownFileType = folder; name = bat; path = "../zig-out/share/bat"; sourceTree = "<group>"; };
  		3B39CAA42B33949B00DABEB8 /* GhosttyReleaseLocal.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = GhosttyReleaseLocal.entitlements; sourceTree = "<group>"; };
  		55154BDF2B33911F001622DC /* ghostty */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ghostty; path = "../zig-out/share/ghostty"; sourceTree = "<group>"; };
-@@ -292,6 +303,7 @@
+@@ -286,12 +297,12 @@
+ 			isa = PBXNativeTarget;
+ 			buildConfigurationList = A5B30540299BEAAB0047F10C /* Build configuration list for PBXNativeTarget "Ghostty" */;
+ 			buildPhases = (
+-				FC501E0B2F46B410007AE49D /* Run SwiftLint */,
+ 				A5B3052D299BEAAA0047F10C /* Sources */,
+ 				A5B3052E299BEAAA0047F10C /* Frameworks */,
  				A5B3052F299BEAAA0047F10C /* Resources */,
  				D2512E8FBE53E24513DE1122 /* Bundle gsim */,
  				819324572F24E74E00A9ED8F /* Copy DockTilePlugin */,
@@ -147,7 +154,7 @@ __END__
  			);
  			buildRules = (
  			);
-@@ -303,7 +315,6 @@
+@@ -303,7 +314,6 @@
  			);
  			name = Ghostty;
  			packageProductDependencies = (
@@ -155,7 +162,7 @@ __END__
  			);
  			productName = Ghostty;
  			productReference = A5B30531299BEAAA0047F10C /* Ghostty.app */;
-@@ -346,7 +357,6 @@
+@@ -346,7 +356,6 @@
  			);
  			mainGroup = A5B30528299BEAAA0047F10C;
  			packageReferences = (
@@ -163,7 +170,7 @@ __END__
  			);
  			productRefGroup = A5B30532299BEAAA0047F10C /* Products */;
  			projectDirPath = "";
-@@ -1117,24 +1127,6 @@
+@@ -1117,24 +1126,6 @@
  		};
  /* End XCConfigurationList section */
  

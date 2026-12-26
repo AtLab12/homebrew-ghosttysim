@@ -19,6 +19,8 @@ ghosttysim
 
 The first build takes several minutes. Homebrew checks the source, Zig, Nushell and Sparkle downloads against pinned SHA-256 values. Zig fetches additional pinned dependencies during the build. Homebrew stages Sparkle directly to avoid nesting Swift Package Manager’s sandbox. The build is locally signed. Managed Macs may still restrict local builds.
 
+If a previous install stopped at **Run SwiftLint**, run `brew update` and repeat the install command. Starting with `0.2.1_2`, the Homebrew build skips this optional developer check. You can keep your existing SwiftLint installation and configuration.
+
 ## Use from Finder
 
 Homebrew keeps its own app in the Cellar. To create a shortcut that follows upgrades, run once:
