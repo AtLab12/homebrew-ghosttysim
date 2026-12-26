@@ -5,6 +5,7 @@ class Ghosttysim < Formula
   version "0.2.1"
   sha256 "1d9eea7baf613d5398a41af4a02c62673b56590af5616b8bc8b55e4e8eb36c39"
   license "MIT"
+  revision 1
 
   depends_on "gettext" => :build
   depends_on arch: :arm64
@@ -55,6 +56,9 @@ class Ghosttysim < Formula
     app = prefix/"GhosttySim.app"
     system "/usr/bin/ditto", "macos/build/ReleaseLocal/Ghostty.app", app
     system "/usr/bin/codesign", "--verify", "--deep", "--strict", app
+    # Homebrew rewrites Sparkle's @rpath install name after the build.
+    # Preserve the signed binary for restoration after relocation.
+    system "/usr/bin/tar", "-czf", pkgshare/"sparkle-signed.tar.gz", "-C", sparkle_dir, "Sparkle"
     bin.install_symlink app/"Contents/MacOS/gsim"
     (bin/"ghosttysim").write <<~SH
       #!/bin/sh
@@ -63,6 +67,15 @@ class Ghosttysim < Formula
   end
 
   skip_clean "GhosttySim.app"
+
+  def sparkle_dir
+    prefix/"GhosttySim.app/Contents/Frameworks/Sparkle.framework/Versions/B"
+  end
+
+  def post_install
+    system "/usr/bin/tar", "-xzf", pkgshare/"sparkle-signed.tar.gz", "-C", sparkle_dir, "Sparkle"
+    system "/usr/bin/codesign", "--verify", "--deep", "--strict", prefix/"GhosttySim.app"
+  end
 
   def caveats
     <<~EOS

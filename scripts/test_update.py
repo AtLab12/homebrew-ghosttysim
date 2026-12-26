@@ -47,7 +47,8 @@ class ReleaseTest(TestCase):
         self.assertIn('version "99.1.2"', result)
         self.assertIn("gsim-v99.1.2.tar.gz", result)
         self.assertIn(hashlib.sha256(payload).hexdigest(), result)
-        self.assertEqual(result.split("  license")[1], self.original.split("  license")[1])
+        self.assertNotIn("  revision ", result)
+        self.assertEqual(result.split("  depends_on", 1)[1], self.original.split("  depends_on", 1)[1])
 
 
 if __name__ == "__main__":

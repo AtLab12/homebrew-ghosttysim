@@ -50,6 +50,7 @@ def update(release):
             project = tar.extractfile(f"{root}/project.pbxproj").read().decode()
             lock = json.load(tar.extractfile(f"{root}/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"))
             check_project(source, project, version, lock)
+    source = re.sub(r"^  revision [0-9]+\n", "", source, flags=re.M)
     formula.write_text(block.sub(f'  url "{url}"\n  version "{version}"\n  sha256 "{digest.hexdigest()}"', source))
     print(f"Updated {current} to {version}")
 
